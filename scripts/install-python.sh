@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # ZHOU Cheng <c.zhou@live.com>
 
+set -e
+
 if [ "$(id -u)" -ne "0" ]; then
   echo "Please run as root"
-  exit
+  exit 1
 fi
 
 python_path=$(pwd)
@@ -32,29 +34,35 @@ cd "${python_path}" || exit 1
 
 installRequiredDependencies() {
   echo "Install required packages"
-  if which apt >/dev/null 2>&1; then
-    sudo apt update
-    sudo apt install -y make build-essential libssl-dev zlib1g-dev
-    sudo apt install -y libbz2-dev libreadline-dev libsqlite3-dev wget curl llvm
-    sudo apt install -y libncurses5-dev libncursesw5-dev xz-utils tk-dev
-  elif which dnf >/dev/null 2>&1; then
+  if command -v apt >/dev/null 2>&1; then
+    apt update
+    apt install -y make build-essential libssl-dev zlib1g-dev
+    apt install -y libbz2-dev libreadline-dev libsqlite3-dev wget curl llvm
+    apt install -y libncurses5-dev libncursesw5-dev xz-utils tk-dev
+  elif command -v dnf >/dev/null 2>&1; then
     dnf update
     dnf install curl gcc openssl-devel bzip2-devel libffi-devel zlib-devel wget make -y
-  elif which yum >/dev/null 2>&1; then
+  elif command -v yum >/dev/null 2>&1; then
     yum update
     yum install curl gcc openssl-devel bzip2-devel libffi-devel zlib-devel wget make -y
+  else
+    echo "No supported package manager found" >&2
+    exit 1
   fi
 }
 installRequiredDependencies
 
 echo "Download python source release"
-wget "https://www.python.org/ftp/python/${python_version}/Python-${python_version}.tgz"
+archive=$(mktemp)
+trap 'rm -- "$archive"' EXIT
+wget -O "$archive" "https://www.python.org/ftp/python/${python_version}/Python-${python_version}.tgz"
 
 echo "Unzip source code"
-tar xvf "Python-${python_version}.tgz"
-rm -f "Python-${python_version}.tgz"
+tar xvf "$archive"
 
-echo "Configure and install Python-${python-version}"
+echo "Configure and install Python-${python_version}"
 cd "Python-${python_version}" || exit 2
 ./configure --enable-shared LDFLAGS="-Wl,-rpath /usr/local/lib" --enable-optimizations
-make -j8 && sudo make altinstall && sudo make clean
+make -j8
+make altinstall
+make clean
