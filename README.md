@@ -2,6 +2,8 @@
 
 Linux 运维脚本、常用命令和带自定义插件的 Caddy 镜像。以下相对路径均从仓库根目录开始。
 
+技能仓库见 [ldsink/skills](https://github.com/ldsink/skills)。
+
 ## Caddy 镜像
 
 [Dockerfile](images/caddy/Dockerfile) 基于 Caddy Alpine 构建，包含腾讯云 DNS、Namecheap DNS、MaxMind 地理位置、forwardproxy 和 caddy-tap 插件。
