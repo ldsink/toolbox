@@ -17,7 +17,7 @@ docker pull "$image"
 docker run --rm "$image" caddy list-modules
 ```
 
-[Caddy 工作流](.github/workflows/caddy.yml) 在 PR 修改镜像目录或相关工作流时验证构建。推送到 `main` 且 `images/caddy/` 有变更时，[构建工作流](.github/workflows/build-image.yml) 按版本号发布镜像，不发布 `latest` 标签。
+[Caddy 工作流](.github/workflows/caddy.yml) 在 PR 修改 `images/caddy/` 或工作流本身时验证构建。推送到 `main` 且 `images/caddy/` 有变更时，按版本号发布镜像，不发布 `latest` 标签。
 
 ## 脚本
 
