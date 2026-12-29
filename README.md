@@ -27,16 +27,16 @@ docker run --rm "$image" caddy list-modules
 
 已有项目包含 `pyproject.toml` 和 `uv.lock` 时，运行 `uv sync --locked` 按锁文件同步依赖。用 `uv run` 运行项目命令，无需手动激活 `.venv`。
 
-下面的示例在空目录中创建 Python 3.13 项目，添加 `httpx` 依赖并运行示例程序。
+下面的示例在空目录中创建 Python 3.15 项目，添加 `httpx` 依赖并运行示例程序。
 
 ```sh
-uv python install 3.13
-uv init --python 3.13
+uv python install 3.15
+uv init --python 3.15
 uv add httpx
 uv run main.py
 ```
 
-需要切换版本时，先确认项目的 `requires-python` 允许该版本，再用 `uv python pin 3.13` 更新 `.python-version`，运行 `uv sync` 同步环境。将 `.python-version`、`pyproject.toml` 和 `uv.lock` 一起提交，方便其他人复现环境。
+需要切换版本时，先确认项目的 `requires-python` 允许该版本，再用 `uv python pin 3.15` 更新 `.python-version`，运行 `uv sync` 同步环境。将 `.python-version`、`pyproject.toml` 和 `uv.lock` 一起提交，方便其他人复现环境。
 
 ### Node.js · nvm
 
