@@ -1,4 +1,4 @@
-name: Check scripts and Compose
+name: Check scripts
 
 on:
   pull_request:
@@ -21,9 +21,3 @@ jobs:
 
       - name: Check Python syntax
         run: python3 -m py_compile scripts/*.py
-
-      - name: Validate Compose files
-        run: |
-          for file in compose/*/compose.yaml; do
-            docker compose -f "$file" config --quiet
-          done

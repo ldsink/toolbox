@@ -2,7 +2,7 @@ Toolbox
 ===
 
 * some useful scripts.
-* some configuration files.
+* Docker images.
 
 scripts / commands
 ---
@@ -44,12 +44,3 @@ images
 ---
 
 * [caddy](https://hub.docker.com/_/caddy)
-
-docker compose
----
-
-* Redis Standalone
-* PostgreSQL Standalone
-* Jenkins LTS
-* Sentry
-* ClickHouse
