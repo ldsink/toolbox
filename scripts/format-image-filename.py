@@ -3,20 +3,21 @@
 # ZHOU Cheng <c.zhou@live.com>
 # Format image filename to 'IMG_YYYYMMDD_hhmmss_n.jpg'
 
+import argparse
 import datetime
 import os
+import re
 import sys
-import time
 
 
 def get_image_format_filename(file_path, image_time, file_extension):
     file_name = 'IMG_{}.{}'.format(image_time.strftime('%Y%m%d_%H%M%S'), file_extension)
-    if not os.path.exists(os.path.join(file_path, file_name)):
+    if not os.path.lexists(os.path.join(file_path, file_name)):
         return file_name
     n = 1
     while True:
         file_name = 'IMG_{}_{}.{}'.format(image_time.strftime('%Y%m%d_%H%M%S'), n, file_extension)
-        if not os.path.exists(os.path.join(file_path, file_name)):
+        if not os.path.lexists(os.path.join(file_path, file_name)):
             return file_name
         n += 1
 
@@ -31,33 +32,27 @@ def rename_file_by_time(file_path, old_name, image_time):
 def format_image_filename(file_path, file_name):
     image_path = os.path.join(file_path, file_name)
     if not os.path.isfile(image_path):
-        print('{} 不存在'.format(image_path))
-        return
-    elif file_name.startswith('IMG_'):
         return
 
-    timestamp = None
-    if file_name.startswith('wx_camera_'):
-        # Example: wx_camera_1485925660871.jpg
-        timestamp = int(file_name[10:20])
-    elif file_name.startswith('mmexport'):
-        # Example: mmexport1483794982818.jpg
-        timestamp = int(file_name[8:18])
-    elif file_name.startswith('microMsg.'):
-        # Example: microMsg.1435764349881.jpg
-        timestamp = int(file_name[9:19])
-    elif file_name.startswith('微信图片_'):
-        # Example: 微信图片_20180323230724
-        timestamp = time.strptime(file_name[5:19], "%Y%m%d%H%M%S")
-        timestamp = time.mktime(timestamp)
-    if timestamp:  # image file in examples, rename it.
-        image_time = datetime.datetime.fromtimestamp(timestamp)
-        rename_file_by_time(file_path, file_name, image_time)
+    match = re.match(r'(?:wx_camera_|mmexport|microMsg\.)([0-9]{10})(?:[0-9]{3})?(?![0-9])', file_name)
+    try:
+        if match:
+            image_time = datetime.datetime.fromtimestamp(int(match[1]))
+        elif re.match(r'微信图片_[0-9]{14}(?![0-9])', file_name):
+            image_time = datetime.datetime.strptime(file_name[5:19], '%Y%m%d%H%M%S')
+        else:
+            return
+    except (ValueError, OverflowError, OSError):
+        print(f'日期无效，跳过 {file_name}', file=sys.stderr)
+        return
+    rename_file_by_time(file_path, file_name, image_time)
 
 
 if __name__ == '__main__':
-    current_path = os.getcwd()
-    if len(sys.argv) > 2 and (not os.path.isdir(sys.argv[1])):
-        current_path = sys.argv[1]
-    for filename in os.listdir(current_path):
-        format_image_filename(current_path, filename)
+    parser = argparse.ArgumentParser()
+    parser.add_argument('directory', nargs='?', default='.')
+    directory = parser.parse_args().directory
+    if not os.path.isdir(directory):
+        parser.error(f'目录不存在或不是目录: {directory}')
+    for filename in os.listdir(directory):
+        format_image_filename(directory, filename)
