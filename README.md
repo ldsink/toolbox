@@ -69,7 +69,7 @@ uv run --no-project scripts/format-image-filename.py /path/to/photos
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [创建并启用 swap](scripts/create-and-mount-swap-file.sh)        | Linux。新建时为 `/swapfile` 分配 8 GiB，已有可识别的 swap 文件会复用。启用后检查并补充 `/etc/fstab` 条目。                                                |
 | [安装 Nginx Stable](scripts/install-nginx-stable.sh)            | Ubuntu。校验官方签名密钥，配置 nginx.org 稳定版软件源和 APT 优先级，再安装 Nginx。                                                                        |
-| [启用 BBR](scripts/ubuntu-enable-BBR.sh)                        | Ubuntu，内核需支持 BBR。按需加载 `tcp_bbr`，写入并应用 `fq` 和 BBR 配置。                                                                                 |
+| [启用 BBR](scripts/ubuntu-enable-BBR.sh)                        | Ubuntu，需有 `systemd-analyze`。检查启动配置冲突，按需加载 `tcp_bbr`，设置并验证默认队列 `fq` 和 TCP 拥塞控制算法 `bbr`。 |
 
 ## Debian 和 Ubuntu 常用命令
 
