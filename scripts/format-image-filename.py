@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # ZHOU Cheng <c.zhou@live.com>
-# Format image filename to 'IMG_YYYYMMDD_hhmmss_n.jpg'
+# Rename images to IMG_YYYYMMDD_hhmmss, adding a numeric suffix on collision.
 
 import argparse
 import datetime
