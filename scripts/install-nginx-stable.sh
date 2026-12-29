@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
-# ZHOU Cheng <c.zhou@live.com>
+set -eo pipefail
 
-set -e
-
-if [ "$(id -u)" -ne "0" ] ; then
-    echo "Please run as root"
-    exit
+if (( EUID != 0 )); then
+  echo "Please run as root" >&2
+  exit 1
 fi
 
-echo "Install the prerequisites"
-apt install curl gnupg2 ca-certificates lsb-release -y
+# shellcheck source=/dev/null
+source /etc/os-release
+if [[ "$ID" != ubuntu || -z "$VERSION_CODENAME" ]]; then
+  echo "Only Ubuntu is supported" >&2
+  exit 1
+fi
 
-echo "Add the key used to sign the nginx packages and repository to the apt program keyring"
-curl -fsSL https://nginx.org/keys/nginx_signing.key | apt-key add -
-
-echo "Verify that you now have the proper key"
-apt-key fingerprint ABF5BD827BD9BF62
-
-echo "Set up the apt repository for stable nginx packages"
-echo "deb http://nginx.org/packages/ubuntu `lsb_release -cs` nginx" | tee /etc/apt/sources.list.d/nginx.list
-
-echo "Install nginx stable version"
-apt update && apt install nginx -y
+apt-get install -y curl gnupg ca-certificates
+key=$(mktemp)
+trap 'rm -- "$key"' EXIT
+curl -fsSL https://nginx.org/keys/nginx_signing.key -o "$key"
+if ! gpg --show-keys --with-colons "$key" | grep -F 'fpr:::::::::573BFD6B3D8FBC641079A6ABABF5BD827BD9BF62:'; then
+  echo "Unexpected nginx signing key" >&2
+  exit 1
+fi
+install -Dm644 "$key" /etc/apt/keyrings/nginx.asc
+echo "deb [signed-by=/etc/apt/keyrings/nginx.asc] https://nginx.org/packages/ubuntu $VERSION_CODENAME nginx" > /etc/apt/sources.list.d/nginx.list
+apt-get update
+apt-get install -y nginx

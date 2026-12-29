@@ -1,30 +1,42 @@
 #!/usr/bin/env bash
-# ZHOU Cheng <c.zhou@live.com>
-# Disable Transparent Huge Pages (THP) in Ubuntu
-# https://docs.mongodb.com/manual/tutorial/transparent-huge-pages/
+### BEGIN INIT INFO
+# Provides:          disable-transparent-hugepages
+# Required-Start:    $local_fs
+# Required-Stop:
+# X-Start-Before:    mongod mongodb-mms-automation-agent
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Disable Linux transparent huge pages
+# Description:       Disable Linux transparent huge pages, to improve
+#                    database performance.
+### END INIT INFO
 
 set -e
 
-# Run as root
-if [ "$(id -u)" -ne "0" ] ; then
-    echo "Please run as root"
-    exit
-fi
-
-# Create the init.d script.
-wget https://raw.githubusercontent.com/ldsink/toolbox/master/disable-transparent-hugepages.sh && sudo mv disable-transparent-hugepages.sh /etc/init.d/disable-transparent-hugepages
-
-# Make it executable.
-sudo chmod 755 /etc/init.d/disable-transparent-hugepages
-
-# Configure your operating system to run it on boot.
-sudo update-rc.d disable-transparent-hugepages defaults
-
-echo
-echo
-echo "Success. Please reboot your system to make it works."
-echo "You can check the status of THP support by issuing the following commands:"
-echo "    cat /sys/kernel/mm/transparent_hugepage/enabled"
-echo "    cat /sys/kernel/mm/transparent_hugepage/defrag"
-echo "For both files, the correct output resembles:"
-echo "    always madvise [never]"
+case "${1:-install}" in
+  install)
+    if (( EUID != 0 )); then
+      echo "Please run as root" >&2
+      exit 1
+    fi
+    install -m755 "$0" /etc/init.d/disable-transparent-hugepages
+    update-rc.d disable-transparent-hugepages defaults
+    echo "Reboot to disable transparent huge pages."
+    ;;
+  start)
+    for dir in /sys/kernel/mm/{transparent_hugepage,redhat_transparent_hugepage}; do
+      [[ -d "$dir" ]] || continue
+      echo never > "$dir/enabled"
+      echo never > "$dir/defrag"
+      if [[ -f "$dir/khugepaged/defrag" ]]; then
+        case $(< "$dir/khugepaged/defrag") in
+          0|1) echo 0 > "$dir/khugepaged/defrag" ;;
+          *) echo no > "$dir/khugepaged/defrag" ;;
+        esac
+      fi
+      break
+    done
+    ;;
+  stop) ;;
+  *) echo "Usage: $0 [install|start|stop]" >&2; exit 2 ;;
+esac

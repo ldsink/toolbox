@@ -7,9 +7,8 @@ SWAP_PATH=/swapfile
 # swap 文件大小，单位 MiB
 SWAP_SIZE=8192
 
-# Run as root
-if [ "$(id -u)" -ne "0" ]; then
-  echo "Please run as root"
+if (( EUID != 0 )); then
+  echo "Please run as root" >&2
   exit 1
 fi
 

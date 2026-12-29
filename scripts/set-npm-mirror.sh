@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ZHOU Cheng <c.zhou@live.com>
+set -e
 
-cat > ~/.npmrc << EOF
-registry=https://mirrors.cloud.tencent.com/npm/
-EOF
+npm config set registry https://mirrors.cloud.tencent.com/npm/ --location=user

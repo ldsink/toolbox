@@ -4,10 +4,9 @@
 
 set -e
 
-# Run as root
-if [ "$(id -u)" -ne "0" ] ; then
-    echo "Please run as root"
-    exit
+if (( EUID != 0 )); then
+  echo "Please run as root" >&2
+  exit 1
 fi
 
 # Purge unused packages

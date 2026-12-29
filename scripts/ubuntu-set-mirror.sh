@@ -1,39 +1,33 @@
 #!/usr/bin/env bash
-# ZHOU Cheng <c.zhou@live.com>
-
 set -e
 
-# Run as root
-if [ "$(id -u)" -ne "0" ] ; then
-    echo "Please run as root"
-    exit
+if (( EUID != 0 )); then
+  echo "Please run as root" >&2
+  exit 1
 fi
 
-mirror=""
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --mirror)
-            mirror="$2"
-            shift
-            ;;
-        *)
-            echo "Illegal option $1"
-            ;;
-    esac
-    shift $(( $# > 0 ? 1 : 0 ))
-done
-
-# backup current source list
-if [ -e "/etc/apt/sources.list" ]; then
-    sudo cp /etc/apt/sources.list /etc/apt/sources.list.$(date +%Y%m%d%H%M%S).bak
-fi
-
-# default use tencent mirror
-case "$mirror" in
-    aliyun)
-        sed -i -E "s/deb (ht|f)tp(s?)\:\/\/[0-9a-zA-Z]([-.\w]*[0-9a-zA-Z])*(:(0-9)*)*(\/?)([a-zA-Z0-9\-\.\?\,\'\/\\\+&amp;%\$#_]*)?\/ubuntu/deb https\:\/\/mirrors\.aliyun\.com\/ubuntu/g" /etc/apt/sources.list
-        ;;
-    *)
-        sed -i -E "s/deb (ht|f)tp(s?)\:\/\/[0-9a-zA-Z]([-.\w]*[0-9a-zA-Z])*(:(0-9)*)*(\/?)([a-zA-Z0-9\-\.\?\,\'\/\\\+&amp;%\$#_]*)?\/ubuntu/deb https\:\/\/mirrors\.tencent\.com\/ubuntu/g" /etc/apt/sources.list
-        ;;
+case "$#:${1:-}:${2:-}" in
+  0::|2:--mirror:tencent) host=mirrors.tencent.com ;;
+  2:--mirror:aliyun) host=mirrors.aliyun.com ;;
+  *) echo "Usage: $0 [--mirror tencent|aliyun]" >&2; exit 2 ;;
 esac
+
+# Only rewrite Ubuntu archives, leaving PPAs and commented entries intact.
+entry='^[[:space:]]*(deb(-src)?[[:space:]]+(\[[^]]*\][[:space:]]+)?|URIs:[[:space:]]+)'
+archive='https?://(([a-zA-Z0-9-]+\.)*ubuntu\.com|mirrors\.(aliyun|tencent|cloud\.tencent)\.com)/ubuntu'
+pattern="${entry}${archive}/?([[:space:]]|$)"
+rewrite="s#($entry)$archive#\\1https://$host/ubuntu#"
+found=false
+for file in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
+  [[ -f "$file" ]] || continue
+  grep -Eq "$pattern" "$file" || continue
+  found=true
+  if ! sed -E "$rewrite" "$file" | cmp -s "$file" -; then
+    [[ -e "$file.bak" ]] || cp -p "$file" "$file.bak"
+    sed -Ei "$rewrite" "$file"
+  fi
+done
+if ! "$found"; then
+  echo "No supported Ubuntu archive found" >&2
+  exit 1
+fi

@@ -1,39 +1,10 @@
 #!/usr/bin/env bash
-# ZHOU Cheng <c.zhou@live.com>
-
 set -e
 
-mirror=""
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --mirror)
-            mirror="$2"
-            shift
-            ;;
-        *)
-            echo "Illegal option $1"
-            ;;
-    esac
-    shift $(( $# > 0 ? 1 : 0 ))
-done
-
-# default use aliyun mirror
-case "$mirror" in
-    aliyun)
-        host="mirrors.aliyun.com"
-        url="https://mirrors.aliyun.com/pypi/simple/"
-        ;;
-    *)
-        host="mirrors.cloud.tencent.com"
-        url="https://mirrors.cloud.tencent.com/pypi/simple/"
-        ;;
+case "$#:${1:-}:${2:-}" in
+  0::|2:--mirror:tencent) host=mirrors.cloud.tencent.com ;;
+  2:--mirror:aliyun) host=mirrors.aliyun.com ;;
+  *) echo "Usage: $0 [--mirror tencent|aliyun]" >&2; exit 2 ;;
 esac
 
-mkdir -p ~/.pip
-cat > ~/.pip/pip.conf << EOF
-[global]
-index-url = ${url}
-
-[install]
-trusted-host = ${host}
-EOF
+python3 -m pip config --user set global.index-url "https://$host/pypi/simple/"
