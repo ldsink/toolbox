@@ -6,7 +6,7 @@ Linux 运维脚本、常用命令和带自定义插件的 Caddy 镜像。仓库�
 
 ## Caddy 镜像
 
-[Dockerfile](images/caddy/Dockerfile) 基于 Caddy Alpine 构建，包含腾讯云 DNS、Namecheap DNS、MaxMind 地理位置、forwardproxy 和 caddy-tap 插件。
+[Dockerfile](images/caddy/Dockerfile) 基于 Caddy Alpine 构建，包含 [Cloudflare DNS](https://github.com/caddy-dns/cloudflare)、腾讯云 DNS、Namecheap DNS、MaxMind 地理位置、forwardproxy 和 caddy-tap 插件。除 forwardproxy 尚无适用于 Caddy 2 的发布标签外，其余插件均在 Dockerfile 中指定版本。
 
 从 Dockerfile 读取版本，拉取对应的 GHCR 镜像并查看模块列表。
 
@@ -14,7 +14,7 @@ Linux 运维脚本、常用命令和带自定义插件的 Caddy 镜像。仓库�
 version=$(sed -n 's/^ARG VERSION=//p' images/caddy/Dockerfile)
 image="ghcr.io/ldsink/caddy:$version"
 docker pull "$image"
-docker run --rm "$image" caddy list-modules
+docker run --rm "$image" caddy list-modules --versions
 ```
 
 [Caddy 工作流](.github/workflows/caddy.yml) 在 PR 修改 `images/caddy/` 或工作流本身时验证构建。推送到 `main` 且 `images/caddy/` 有变更时，按版本号发布镜像，不发布 `latest` 标签。
