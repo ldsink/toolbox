@@ -23,23 +23,23 @@ docker run --rm "$image" caddy list-modules
 
 ### 用户工具
 
-| 脚本 | 用法 |
-| --- | --- |
+| 脚本                                           | 用法                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | [图片重命名](scripts/format-image-filename.py) | `python3 scripts/format-image-filename.py [目录]` 根据微信图片文件名中的时间原地重命名。省略目录时处理当前目录，不递归。 |
-| [PyPI 镜像](scripts/set-pypi-mirror.sh) | `./scripts/set-pypi-mirror.sh` 将当前用户的 pip 默认源设为腾讯云。添加 `--mirror aliyun` 可改用阿里云。 |
+| [PyPI 镜像](scripts/set-pypi-mirror.sh)        | `./scripts/set-pypi-mirror.sh` 将当前用户的 pip 默认源设为腾讯云。添加 `--mirror aliyun` 可改用阿里云。                  |
 
 ### 系统管理
 
 以下脚本需要 root 权限。执行前请查看脚本，确认适用的系统和将要修改的配置。
 
-| 脚本 | 适用环境与操作 |
-| --- | --- |
-| [创建并启用 swap](scripts/create-and-mount-swap-file.sh) | Linux。新建时为 `/swapfile` 分配 8 GiB，已有可识别的 swap 文件会复用。启用后检查并补充 `/etc/fstab` 条目。 |
-| [安装 Nginx Stable](scripts/install-nginx-stable.sh) | Ubuntu。校验官方签名密钥，配置 nginx.org 稳定版软件源和 APT 优先级，再安装 Nginx。 |
-| [编译安装 Python](scripts/install-python.sh) | 使用 APT、DNF 或 YUM 安装依赖。交互输入的路径是源码构建目录，安装使用 `make altinstall`，默认前缀为 `/usr/local`。DNF 和 YUM 分支还会请求更新系统软件包。 |
-| [清理 Ubuntu 软件包](scripts/prune-ubuntu.sh) | 自动确认卸载 `ubuntu-advantage-tools` 和 `snapd`，并在配置存在时关闭 MOTD 新闻。依赖 Snap 应用的主机请跳过。 |
-| [禁用透明大页](scripts/ubuntu-disable-transparent-hugepages.sh) | 需要 `update-rc.d`。默认安装开机脚本，重启后生效。传入 `start` 可立即修改当前系统设置。 |
-| [启用 BBR](scripts/ubuntu-enable-BBR.sh) | Ubuntu，内核需支持 BBR。按需加载 `tcp_bbr`，写入并应用 `fq` 和 BBR 配置。 |
+| 脚本                                                            | 适用环境与操作                                                                                                                                            |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [创建并启用 swap](scripts/create-and-mount-swap-file.sh)        | Linux。新建时为 `/swapfile` 分配 8 GiB，已有可识别的 swap 文件会复用。启用后检查并补充 `/etc/fstab` 条目。                                                |
+| [安装 Nginx Stable](scripts/install-nginx-stable.sh)            | Ubuntu。校验官方签名密钥，配置 nginx.org 稳定版软件源和 APT 优先级，再安装 Nginx。                                                                        |
+| [编译安装 Python](scripts/install-python.sh)                    | 使用 APT、DNF 或 YUM 安装依赖。交互输入的路径是源码构建目录，安装使用 `make altinstall`，默认前缀为 `/usr/local`。DNF 和 YUM 分支还会请求更新系统软件包。 |
+| [清理 Ubuntu 软件包](scripts/prune-ubuntu.sh)                   | 自动确认卸载 `ubuntu-advantage-tools` 和 `snapd`，并在配置存在时关闭 MOTD 新闻。依赖 Snap 应用的主机请跳过。                                              |
+| [禁用透明大页](scripts/ubuntu-disable-transparent-hugepages.sh) | 需要 `update-rc.d`。默认安装开机脚本，重启后生效。传入 `start` 可立即修改当前系统设置。                                                                   |
+| [启用 BBR](scripts/ubuntu-enable-BBR.sh)                        | Ubuntu，内核需支持 BBR。按需加载 `tcp_bbr`，写入并应用 `fq` 和 BBR 配置。                                                                                 |
 
 ## 常用命令
 
@@ -60,12 +60,12 @@ npm config delete registry --location=user
 
 ### Debian 和 Ubuntu
 
-| 操作 | 命令 |
-| --- | --- |
-| 设置上海时区（systemd） | `sudo timedatectl set-timezone Asia/Shanghai` |
-| 选择默认编辑器 | `sudo update-alternatives --config editor` |
-| 更新软件包索引并升级 | `sudo apt update && sudo apt upgrade` |
-| 启用 Ubuntu Universe 仓库 | `sudo add-apt-repository universe` |
+| 操作                      | 命令                                          |
+| ------------------------- | --------------------------------------------- |
+| 设置上海时区（systemd）   | `sudo timedatectl set-timezone Asia/Shanghai` |
+| 选择默认编辑器            | `sudo update-alternatives --config editor`    |
+| 更新软件包索引并升级      | `sudo apt update && sudo apt upgrade`         |
+| 启用 Ubuntu Universe 仓库 | `sudo add-apt-repository universe`            |
 
 ## 许可
 
