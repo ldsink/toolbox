@@ -1,0 +1,29 @@
+name: Check scripts and Compose
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check shell scripts
+        run: |
+          for file in scripts/*.sh; do bash -n "$file"; done
+          shellcheck scripts/*.sh
+
+      - name: Check Python syntax
+        run: python3 -m py_compile scripts/*.py
+
+      - name: Validate Compose files
+        run: |
+          for file in compose/*/compose.yaml; do
+            docker compose -f "$file" config --quiet
+          done
