@@ -14,6 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Check GitHub Actions workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
       - name: Check shell scripts
         run: |
           for file in scripts/*.sh; do bash -n "$file"; done
@@ -21,3 +24,6 @@ jobs:
 
       - name: Check Python syntax
         run: python3 -m py_compile scripts/*.py
+
+      - name: Run Python tests
+        run: python3 -m unittest discover -s tests
