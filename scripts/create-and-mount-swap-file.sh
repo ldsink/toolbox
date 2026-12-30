@@ -19,9 +19,21 @@ fi
 
 if [[ ! -e "$SWAP_PATH" ]]; then
   echo "在路径 ${SWAP_PATH} 创建 ${SWAP_SIZE}MiB 的 swap 文件"
-  umask 077
-  dd if=/dev/zero of="$SWAP_PATH" bs=1M count="$SWAP_SIZE" conv=excl
-  mkswap "$SWAP_PATH"
+  available=$(df -BM --output=avail /)
+  available=${available##*$'\n'}
+  if (( ${available%M} <= SWAP_SIZE )); then
+    echo "根分区可用空间不足，停止创建 swap 文件" >&2
+    exit 1
+  fi
+
+  tmp=$(mktemp "${SWAP_PATH}.XXXXXX")
+  trap 'rm -f -- "$tmp"' EXIT
+  dd if=/dev/zero of="$tmp" bs=1M count="$SWAP_SIZE"
+  mkswap "$tmp"
+  # Only publish a complete file, without replacing a concurrently created path.
+  ln -T -- "$tmp" "$SWAP_PATH"
+  rm -- "$tmp"
+  trap - EXIT
 elif [[ $(blkid -p -s TYPE -o value "$SWAP_PATH") != swap ]]; then
   echo "$SWAP_PATH 已存在且不是可识别的 swap 文件，停止操作" >&2
   exit 1
