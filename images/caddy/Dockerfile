@@ -14,3 +14,9 @@ RUN xcaddy build v${VERSION} \
 FROM caddy:${VERSION}-alpine
 
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+
+RUN modules="$(caddy list-modules)" && \
+    for module in dns.providers.cloudflare dns.providers.tencentcloud dns.providers.namecheap \
+                  http.matchers.maxmind_geolocation http.handlers.forward_proxy http.handlers.tap; do \
+        echo "$modules" | grep -Fxq "$module" || { echo "Missing Caddy module: $module" >&2; exit 1; }; \
+    done
