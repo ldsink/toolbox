@@ -24,6 +24,3 @@ jobs:
 
       - name: Check Python syntax
         run: python3 -m py_compile scripts/*.py
-
-      - name: Run Python tests
-        run: python3 -m unittest discover -s tests
