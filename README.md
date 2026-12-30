@@ -55,10 +55,10 @@ node --version > .nvmrc
 
 ### 用户工具
 
-[图片重命名](scripts/format-image-filename.py) 根据微信图片文件名中的时间原地重命名文件。建议明确指定目录，省略时处理当前目录，不递归。
+[图片重命名](scripts/format-image-filename.py) 根据微信图片文件名中的时间原地重命名文件。Unix 时间戳按本地时区转换。省略目录时处理当前目录，不递归，跳过符号链接和不支持的扩展名。先用 `--dry-run` 预览，确认后去掉该参数执行。
 
 ```sh
-uv run --no-project scripts/format-image-filename.py /path/to/photos
+uv run --no-project scripts/format-image-filename.py --dry-run /path/to/photos
 ```
 
 ### 系统管理

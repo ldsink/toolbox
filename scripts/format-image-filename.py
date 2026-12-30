@@ -8,51 +8,52 @@ import datetime
 import os
 import re
 import sys
+from pathlib import Path
 
 
-def get_image_format_filename(file_path, image_time, file_extension):
-    file_name = 'IMG_{}.{}'.format(image_time.strftime('%Y%m%d_%H%M%S'), file_extension)
-    if not os.path.lexists(os.path.join(file_path, file_name)):
-        return file_name
-    n = 1
-    while True:
-        file_name = 'IMG_{}_{}.{}'.format(image_time.strftime('%Y%m%d_%H%M%S'), n, file_extension)
-        if not os.path.lexists(os.path.join(file_path, file_name)):
-            return file_name
-        n += 1
+IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif', '.avif', '.tif', '.tiff'}
 
 
-def rename_file_by_time(file_path, old_name, image_time):
-    file_extension = old_name.rsplit('.', 1)[-1]
-    new_name = get_image_format_filename(file_path, image_time, file_extension)
-    os.rename(os.path.join(file_path, old_name), os.path.join(file_path, new_name))
-    print('{} 重命名成 {}'.format(old_name, new_name))
-
-
-def format_image_filename(file_path, file_name):
-    image_path = os.path.join(file_path, file_name)
-    if not os.path.isfile(image_path):
-        return
-
+def image_time(path):
+    file_name = path.name
     match = re.match(r'(?:wx_camera_|mmexport|microMsg\.)([0-9]{10})(?:[0-9]{3})?(?![0-9])', file_name)
     try:
         if match:
-            image_time = datetime.datetime.fromtimestamp(int(match[1]))
+            return datetime.datetime.fromtimestamp(int(match[1]))
         elif re.match(r'微信图片_[0-9]{14}(?![0-9])', file_name):
-            image_time = datetime.datetime.strptime(file_name[5:19], '%Y%m%d%H%M%S')
-        else:
-            return
+            return datetime.datetime.strptime(file_name[5:19], '%Y%m%d%H%M%S')
     except (ValueError, OverflowError, OSError):
         print(f'日期无效，跳过 {file_name}', file=sys.stderr)
-        return
-    rename_file_by_time(file_path, file_name, image_time)
+
+
+def rename_images(directory, dry_run):
+    reserved = set()
+    for path in sorted(directory.iterdir()):
+        if path.suffix.lower() not in IMAGE_EXTENSIONS or path.is_symlink() or not path.is_file():
+            continue
+        timestamp = image_time(path)
+        if timestamp is None:
+            continue
+
+        stem = timestamp.strftime('IMG_%Y%m%d_%H%M%S')
+        target = directory / (stem + path.suffix)
+        n = 1
+        while target in reserved or os.path.lexists(target):
+            target = directory / f'{stem}_{n}{path.suffix}'
+            n += 1
+
+        if dry_run:
+            reserved.add(target)
+        else:
+            path.rename(target)
+        print(f'{path.name} -> {target.name}')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('directory', nargs='?', default='.')
-    directory = parser.parse_args().directory
-    if not os.path.isdir(directory):
-        parser.error(f'目录不存在或不是目录: {directory}')
-    for filename in os.listdir(directory):
-        format_image_filename(directory, filename)
+    parser.add_argument('directory', nargs='?', type=Path, default='.')
+    parser.add_argument('--dry-run', action='store_true', help='仅预览，不重命名文件')
+    args = parser.parse_args()
+    if not args.directory.is_dir():
+        parser.error(f'目录不存在或不是目录: {args.directory}')
+    rename_images(args.directory, args.dry_run)
