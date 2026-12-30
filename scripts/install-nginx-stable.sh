@@ -14,10 +14,33 @@ if [[ "$ID" != ubuntu ]]; then
 fi
 
 # https://nginx.org/en/linux_packages.html#Ubuntu
-apt-get install -y curl gnupg2 ca-certificates lsb-release ubuntu-keyring
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+keyring=/usr/share/keyrings/nginx-archive-keyring.gpg
+repo=/etc/apt/sources.list.d/nginx.list
+preferences=/etc/apt/preferences.d/99nginx
+echo "deb [signed-by=$keyring] https://nginx.org/packages/ubuntu ${VERSION_CODENAME:?} nginx" > "$tmp/nginx.list"
+cat > "$tmp/99nginx" <<'PIN'
+Package: *
+Pin: origin nginx.org
+Pin: release o=nginx
+Pin-Priority: 900
+PIN
 
-key=$(mktemp)
-trap 'rm -- "$key"' EXIT
+for file in "$repo" "$preferences"; do
+  if [[ ! -L "$file" && ! -e "$file" ]]; then
+    continue
+  fi
+  if [[ -L "$file" || ! -f "$file" ]] || ! cmp -s "$tmp/${file##*/}" "$file"; then
+    echo "Refusing to overwrite existing configuration: $file" >&2
+    exit 1
+  fi
+done
+
+apt-get update --error-on=any
+apt-get install -y curl gnupg2 ca-certificates ubuntu-keyring
+
+key=$tmp/nginx.key
 curl -fsSL https://nginx.org/keys/nginx_signing.key | gpg --batch --dearmor > "$key"
 
 # Verify the complete set before replacing the trusted keyring.
@@ -32,17 +55,13 @@ if [[ "$fingerprints" != "$expected" ]]; then
   exit 1
 fi
 
-codename=$(lsb_release -cs)
-keyring=/usr/share/keyrings/nginx-archive-keyring.gpg
 install -Dm644 "$key" "$keyring"
-echo "deb [signed-by=$keyring] https://nginx.org/packages/ubuntu $codename nginx" > /etc/apt/sources.list.d/nginx.list
-
-cat > /etc/apt/preferences.d/99nginx <<'PIN'
-Package: *
-Pin: origin nginx.org
-Pin: release o=nginx
-Pin-Priority: 900
-PIN
+if [[ ! -e "$repo" ]]; then
+  install -m644 "$tmp/nginx.list" "$repo"
+fi
+if [[ ! -e "$preferences" ]]; then
+  install -m644 "$tmp/99nginx" "$preferences"
+fi
 
 apt-get update --error-on=any
 apt-get install -y nginx
